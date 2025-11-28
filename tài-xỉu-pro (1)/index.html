@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Tài Xỉu 3D Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&family=Rowdies:wght@300;400;700&family=Playfair+Display:ital,wght@1,900&display=swap" rel="stylesheet">
+    <style>
+      body {
+        font-family: 'Roboto', sans-serif;
+        background-color: #050505;
+        color: white;
+        overflow: hidden;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      
+      /* --- CINEMATIC 2D/3D BACKGROUND --- */
+      .bg-casino-table {
+        background-color: #1a0505;
+        background-image: 
+          /* 1. Volumetric Light (Spotlight from top) */
+          radial-gradient(ellipse at 50% 0%, rgba(255, 200, 100, 0.15) 0%, transparent 70%),
+          /* 2. Deep Vignette for focus */
+          radial-gradient(circle at 50% 50%, transparent 40%, #000000 100%),
+          /* 3. Texture Pattern */
+          url("https://www.transparenttextures.com/patterns/diagmonds-light.png"),
+          /* 4. Base Gradient */
+          linear-gradient(to bottom, #3d0a0a 0%, #1a0000 100%);
+        background-blend-mode: screen, multiply, overlay, normal;
+        background-size: 100% 100%, 100% 100%, 60px 60px, 100% 100%;
+        background-attachment: fixed;
+        animation: bg-pulse 10s ease-in-out infinite alternate;
+      }
+
+      @keyframes bg-pulse {
+        0% { background-color: #1a0505; }
+        100% { background-color: #2b0b0b; }
+      }
+
+      /* Animated Background Particles (Gold Dust) */
+      .particles-container {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 0;
+      }
+      
+      .particle {
+        position: absolute;
+        background: radial-gradient(circle, rgba(255, 223, 0, 0.6) 0%, rgba(255, 223, 0, 0) 70%);
+        border-radius: 50%;
+        opacity: 0;
+        animation: float-up linear infinite;
+      }
+      
+      @keyframes float-up {
+        0% {
+          transform: translateY(110vh) scale(0.5);
+          opacity: 0;
+        }
+        20% {
+          opacity: 0.8;
+        }
+        80% {
+          opacity: 0.5;
+        }
+        100% {
+          transform: translateY(-10vh) scale(1.5);
+          opacity: 0;
+        }
+      }
+
+      /* --- 3D PERSPECTIVE CLASSES --- */
+      .perspective-scene {
+        perspective: 1200px;
+        transform-style: preserve-3d;
+      }
+      
+      .tilt-board {
+        transform: rotateX(20deg) scale(0.95);
+        transform-origin: center 30%;
+        box-shadow: 0 35px 60px -15px rgba(0, 0, 0, 0.7);
+        transition: transform 0.5s ease-out;
+      }
+
+      /* --- ANIMATIONS --- */
+      @keyframes shake-violent {
+        0% { transform: translate3d(0, 0, 0) rotateZ(0deg); }
+        10% { transform: translate3d(-10px, -10px, 0) rotateZ(-5deg); }
+        20% { transform: translate3d(10px, 10px, 0) rotateZ(5deg); }
+        30% { transform: translate3d(-10px, 10px, 0) rotateZ(-5deg); }
+        40% { transform: translate3d(10px, -10px, 0) rotateZ(5deg); }
+        50% { transform: translate3d(-5px, 0, 0) rotateZ(-3deg); }
+        60% { transform: translate3d(5px, 0, 0) rotateZ(3deg); }
+        70% { transform: translate3d(-5px, 0, 0) rotateZ(-1deg); }
+        80% { transform: translate3d(5px, 0, 0) rotateZ(1deg); }
+        90% { transform: translate3d(0, 5px, 0) rotateZ(0deg); }
+        100% { transform: translate3d(0, -5px, 0) rotateZ(-1deg); }
+      }
+
+      .animate-shake {
+        animation: shake-violent 0.08s infinite;
+      }
+
+      @keyframes float-bowl {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-5px); }
+      }
+      .animate-float {
+        animation: float-bowl 3s ease-in-out infinite;
+      }
+
+      /* --- COIN RAIN ANIMATION --- */
+      @keyframes coin-fall {
+        0% { transform: translateY(-50px) rotate(0deg); opacity: 0; }
+        10% { opacity: 1; }
+        100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+      }
+      .animate-coin-fall {
+        animation: coin-fall linear forwards;
+      }
+
+      /* --- FLYING CHIP ANIMATION --- */
+      @keyframes fly-chip {
+          0% { transform: translate(0, 0) scale(1); opacity: 1; }
+          100% { transform: translate(var(--tx), var(--ty)) scale(0.5); opacity: 0; }
+      }
+      .animate-fly-chip {
+          animation: fly-chip 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+      }
+
+      /* --- BIG WIN RAYS --- */
+      @keyframes spin-slow {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+      }
+      .animate-spin-slow {
+          animation: spin-slow 10s linear infinite;
+      }
+      
+      @keyframes pop-in {
+          0% { transform: scale(0); opacity: 0; }
+          60% { transform: scale(1.2); opacity: 1; }
+          80% { transform: scale(0.9); }
+          100% { transform: scale(1); }
+      }
+      .animate-pop-in {
+          animation: pop-in 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+      }
+
+      /* --- MARQUEE --- */
+      @keyframes marquee {
+        0% { transform: translateX(100%); }
+        100% { transform: translateX(-100%); }
+      }
+      .animate-marquee {
+        animation: marquee 40s linear infinite;
+      }
+
+      /* --- CHAT FADE --- */
+      @keyframes chat-in {
+        0% { opacity: 0; transform: translateY(10px); }
+        100% { opacity: 1; transform: translateY(0); }
+      }
+      .animate-chat-in {
+        animation: chat-in 0.3s ease-out forwards;
+      }
+
+      /* --- SHOCKWAVE --- */
+      @keyframes shockwave {
+        0% { transform: scale(1); opacity: 0.8; box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.5); }
+        100% { transform: scale(1.5); opacity: 0; box-shadow: 0 0 0 40px rgba(255, 255, 255, 0); }
+      }
+      .animate-shockwave {
+        animation: shockwave 0.8s ease-out forwards;
+      }
+
+      /* Custom Fonts */
+      .font-game { font-family: 'Rowdies', cursive; }
+      .font-serif-display { font-family: 'Playfair Display', serif; }
+
+      /* Glows */
+      .text-glow-gold { text-shadow: 0 0 10px #fbbf24, 0 0 20px #d97706; }
+      .text-glow-neon { text-shadow: 0 0 5px #fff, 0 0 10px #fff, 0 0 20px #ff00de, 0 0 30px #ff00de; }
+      
+      /* --- 3D DICE STYLES --- */
+      .dice-scene {
+        perspective: 600px;
+        display: inline-block;
+      }
+      
+      .dice-cube {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        transform-style: preserve-3d;
+        transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      
+      .dice-face {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        border-radius: 20%;
+        background: radial-gradient(circle at 30% 30%, #ffffff 0%, #e6e6e6 40%, #cccccc 100%);
+        box-shadow: 
+            inset 0 0 10px rgba(0,0,0,0.1), /* Inner depth */
+            0 0 2px rgba(0,0,0,0.2);       /* Edge definition */
+        border: 1px solid #b3b3b3;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        backface-visibility: hidden;
+      }
+
+      /* Transformations */
+      .face-1 { transform: rotateY(0deg) translateZ(var(--tz)); }
+      .face-6 { transform: rotateY(180deg) translateZ(var(--tz)); }
+      .face-3 { transform: rotateY(90deg) translateZ(var(--tz)); }
+      .face-4 { transform: rotateY(-90deg) translateZ(var(--tz)); }
+      .face-5 { transform: rotateX(90deg) translateZ(var(--tz)); }
+      .face-2 { transform: rotateX(-90deg) translateZ(var(--tz)); }
+
+      /* Pips */
+      .dot {
+        position: absolute;
+        width: 22%;
+        height: 22%;
+        border-radius: 50%;
+        box-shadow: inset 0 2px 3px rgba(0,0,0,0.6), 0 1px 0 rgba(255,255,255,0.8);
+      }
+      .dot.red { background: radial-gradient(circle at 40% 40%, #ff4d4d, #990000); }
+      .dot.black { background: radial-gradient(circle at 40% 40%, #444, #000); }
+
+      .dot.big { width: 36%; height: 36%; top: 32%; left: 32%; }
+      
+      /* Pip Positions */
+      .dp-tl { top: 12%; left: 12%; }
+      .dp-tr { top: 12%; right: 12%; }
+      .dp-bl { bottom: 12%; left: 12%; }
+      .dp-br { bottom: 12%; right: 12%; }
+      .dp-center { top: 39%; left: 39%; }
+      .dp-ml { top: 39%; left: 12%; }
+      .dp-mr { top: 39%; right: 12%; }
+
+      /* 3D Button Press Effect */
+      .btn-3d-active:active {
+        transform: translateY(2px) scale(0.98);
+        box-shadow: 0 0 10px rgba(0,0,0,0.5) inset;
+      }
+
+      /* Scrollbar hiding */
+      .scrollbar-hide::-webkit-scrollbar { display: none; }
+      .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+      /* Custom Scrollbar */
+      .custom-scrollbar::-webkit-scrollbar {
+        width: 6px;
+      }
+      .custom-scrollbar::-webkit-scrollbar-track {
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 3px;
+      }
+      .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: rgba(255, 215, 0, 0.5);
+        border-radius: 3px;
+      }
+      .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: rgba(255, 215, 0, 0.7);
+      }
+
+      /* Volume Slider */
+      .slider::-webkit-slider-thumb {
+        appearance: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #10b981;
+        cursor: pointer;
+        border: 2px solid #1f2937;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        transition: all 0.2s;
+      }
+      .slider::-webkit-slider-thumb:hover {
+        background: #059669;
+        transform: scale(1.1);
+      }
+      .slider::-webkit-slider-thumb:active {
+        transform: scale(0.95);
+      }
+      .slider::-moz-range-thumb {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #10b981;
+        cursor: pointer;
+        border: 2px solid #1f2937;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        transition: all 0.2s;
+      }
+      .slider::-moz-range-thumb:hover {
+        background: #059669;
+        transform: scale(1.1);
+      }
+    </style>
+  <script>
+    // YouTube IFrame API sẽ gọi hàm này khi sẵn sàng
+    function onYouTubeIframeAPIReady() {
+      window.ytAPIReady = true;
+      if (window.ytAPIReadyCallback) {
+        window.ytAPIReadyCallback();
+      }
+    }
+  </script>
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <!-- Import map removed for build - using node_modules instead -->
+  <link rel="stylesheet" href="/index.css">
+</head>
+  <body>
+    <div id="root"></div>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>
